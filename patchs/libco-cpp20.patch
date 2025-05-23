@@ -1,0 +1,68 @@
+diff --git a/.gitignore b/.gitignore
+index be760d1..5ee383a 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -32,3 +32,5 @@ README.md
+ *.exe
+ *.out
+ *.app
++
++build
+diff --git a/co_routine.cpp b/co_routine.cpp
+index 352ae7e..9cc9915 100644
+--- a/co_routine.cpp
++++ b/co_routine.cpp
+@@ -610,7 +610,7 @@ void co_yield_ct()
+ 
+ 	co_yield_env( co_get_curr_thread_env() );
+ }
+-void co_yield( stCoRoutine_t *co )
++void co_yield_func( stCoRoutine_t *co )
+ {
+ 	co_yield_env( co->env );
+ }
+diff --git a/co_routine.h b/co_routine.h
+index d6f4789..d5f8fea 100644
+--- a/co_routine.h
++++ b/co_routine.h
+@@ -47,7 +47,7 @@ typedef void *(*pfn_co_routine_t)( void * );
+ 
+ int 	co_create( stCoRoutine_t **co,const stCoRoutineAttr_t *attr,void *(*routine)(void*),void *arg );
+ void    co_resume( stCoRoutine_t *co );
+-void    co_yield( stCoRoutine_t *co );
++void    co_yield_func( stCoRoutine_t *co );
+ void    co_yield_ct(); //ct = current thread
+ void    co_release( stCoRoutine_t *co );
+ void    co_reset(stCoRoutine_t * co); 
+diff --git a/rename_co_yield.sh b/rename_co_yield.sh
+new file mode 100755
+index 0000000..8fa1487
+--- /dev/null
++++ b/rename_co_yield.sh
+@@ -0,0 +1,26 @@
++#!/bin/bash
++# 使用方式：在 libco 项目根目录运行 ./rename_co_yield.sh
++
++set -e
++
++echo "开始批量替换 libco 中的 co_yield 为 co_yield_func..."
++
++# 修复搜索文件 glob 的问题，改用 find + grep
++files=$(find . -type f \( -name "*.h" -o -name "*.cpp" -o -name "*.c" -o -name "*.S" -o -name "*.s" \) -exec grep -l '\bco_yield\b' {} +)
++
++if [ -z "$files" ]; then
++    echo "没有找到包含 co_yield 的源文件。请检查路径或关键字是否正确。"
++    exit 1
++fi
++
++# 替换文件内容
++for file in $files; do
++  echo "替换 $file ..."
++  sed -i.bak 's/\bco_yield\b/co_yield_func/g' "$file"
++done
++
++# 删除备份
++find . -name "*.bak" -delete
++
++echo "全部替换完成，co_yield → co_yield_func"
++
